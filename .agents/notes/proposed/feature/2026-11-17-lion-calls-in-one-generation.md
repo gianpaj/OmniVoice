@@ -85,9 +85,15 @@ The unmodified base model was run once on the frozen 38-take audition
 | `[laughter]` ×2, `[sigh]` ×2 | no inserted word; whether a laugh or sigh is present is unverified |
 | `[surprise-ah]`, `[dissatisfaction-hnn]` | transcribed as "Ah" and "Hmm" |
 
+Listener verdict (user, 2026-11-17, on
+`http://gianrtx.tail8e80d.ts.net:8766/omnivoice-baseline-audition.html`):
+no take contains an animal or roaring sound, and the tags are pronounced as
+words. This settles the two animal-tag takes ASR left open as "no call". The
+verdict does not cover whether `[laughter]` and `[sigh]` produce a laugh or
+sigh.
+
 The base model reads unknown animal tags aloud. It is not a teacher for
-calls, and the audition is not extended. Nobody has listened to these takes;
-they are on `http://gianrtx.tail8e80d.ts.net:8766/omnivoice-baseline-audition.html`.
+calls, and the audition is not extended.
 
 ## Alternatives considered
 
