@@ -78,7 +78,7 @@ The unmodified base model was run once on the frozen 38-take audition
 
 | Takes | Automatic observation |
 |---|---|
-| 6 plain | WER 0/58 words |
+| 6 plain | WER 0/61 words |
 | 24 of 26 animal-tag takes | words inserted at the tag position: "roar lion", "Growlion", "snarled lion", "Rory" (11 exact tag words, 13 variants) |
 | 1 animal-tag take | collapsed to "Oh.", 9 of 10 words lost |
 | 1 animal-tag take | no inserted word; omission or a non-speech sound, unverified |
@@ -93,7 +93,7 @@ they are on `http://gianrtx.tail8e80d.ts.net:8766/omnivoice-baseline-audition.ht
 
 - New special tokens per tag. They need embedding training and resizing that
   the LoRA path, adapter loading and merging do not support.
-- Full finetuning. It needs about 10.7 GB before activations and risks more
+- Full finetuning. By estimate it needs about 10.7 GB before activations, and it risks more
   speech damage than adapters on a tiny set.
 - Training now on isolated approved calls or spliced carriers. The listener
   rejected spliced joins, and an isolated call is not a complete performance.
