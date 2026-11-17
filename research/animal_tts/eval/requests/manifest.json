@@ -1,0 +1,102 @@
+{
+ "rule": "A request file is immutable once any of its takes has been generated: set frozen=true and record the run in used_by. Fix mistakes in a new versioned file. confirm-v1 stays ungenerated until a final claim and is run once.",
+ "spec": {
+  "path": "spec.json",
+  "sha256": "e622cf129595bc9fa3095f2fc8cd3c0963c3a05b3fc379e6fe87b96bd2c1f5a0"
+ },
+ "voice": {
+  "mode": "design",
+  "instruct": "male, middle-aged, very low pitch"
+ },
+ "generator": "research/animal_tts/baseline/generate.py (one row = one take; seed fixed per row)",
+ "files": {
+  "baseline-audition-v1.jsonl": {
+   "items": 26,
+   "takes": 38,
+   "items_by_kind": {
+    "animal": 12,
+    "plain": 6,
+    "human_control": 6,
+    "exploratory": 2
+   },
+   "tagged_items_by_tag_position": {
+    "[roar-lion]@middle": 4,
+    "[growl-lion]@middle": 2,
+    "[snarl-lion]@middle": 2,
+    "[roar-lion]@start": 1,
+    "[growl-lion]@start": 1,
+    "[snarl-lion]@start": 1,
+    "[roar-lion]@end": 1,
+    "[growl-lion]@end": 1,
+    "[snarl-lion]@end": 1,
+    "[laughter]@start": 1,
+    "[laughter]@middle": 1,
+    "[sigh]@start": 1,
+    "[sigh]@middle": 1,
+    "[surprise-ah]@middle": 1,
+    "[dissatisfaction-hnn]@start": 1
+   },
+   "seeds": [
+    1101,
+    1102
+   ],
+   "sha256": "d507a2587e083ef39a6edb77e5823ef78ebcc68ce5852fc5ca9dfee326c11762",
+   "frozen": true,
+   "used_by": [
+    "/home/gianpaj/datasets/zonos3-animals/omnivoice-v1/baseline-audition-v1/base (pinned base model, 2026-11-17)"
+   ]
+  },
+  "dev-v1.jsonl": {
+   "items": 36,
+   "takes": 72,
+   "items_by_kind": {
+    "animal": 24,
+    "plain": 12
+   },
+   "tagged_items_by_tag_position": {
+    "[growl-lion]@middle": 4,
+    "[growl-lion]@start": 2,
+    "[growl-lion]@end": 2,
+    "[snarl-lion]@middle": 4,
+    "[snarl-lion]@start": 2,
+    "[snarl-lion]@end": 2,
+    "[roar-lion]@middle": 4,
+    "[roar-lion]@start": 2,
+    "[roar-lion]@end": 2
+   },
+   "seeds": [
+    2101,
+    2102
+   ],
+   "sha256": "73be08f71fbdcd5350b4fc85d21168bdc324647db35dc91f8cb8bedc42dc48f6",
+   "frozen": false,
+   "used_by": []
+  },
+  "confirm-v1.jsonl": {
+   "items": 36,
+   "takes": 72,
+   "items_by_kind": {
+    "animal": 24,
+    "plain": 12
+   },
+   "tagged_items_by_tag_position": {
+    "[growl-lion]@middle": 4,
+    "[growl-lion]@start": 2,
+    "[growl-lion]@end": 2,
+    "[snarl-lion]@middle": 4,
+    "[snarl-lion]@start": 2,
+    "[snarl-lion]@end": 2,
+    "[roar-lion]@middle": 4,
+    "[roar-lion]@start": 2,
+    "[roar-lion]@end": 2
+   },
+   "seeds": [
+    3101,
+    3102
+   ],
+   "sha256": "eec647a2bf5b4c4123cbc71d62bf55275e963c3245056ec262e3bffa3f72b406",
+   "frozen": false,
+   "used_by": []
+  }
+ }
+}
