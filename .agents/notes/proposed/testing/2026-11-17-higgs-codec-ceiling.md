@@ -1,0 +1,95 @@
+# Agent Note: Higgs codec ceiling for lion calls
+
+Status: proposed — reconstructions and the listening page exist; the listening verdict is pending
+
+## Problem
+
+OmniVoice predicts tokens of the Higgs audio tokenizer, so no finetune can
+sound better than a Higgs reconstruction of its target. The tokenizer is a
+2 kbit/s speech codec at 24 kHz. Its fidelity on growls, snarls and roars, and
+on the transition between speech and a call, is unknown. An earlier one-listener
+comparison of other codecs on the same six calls says nothing about Higgs.
+
+## Proposal
+
+Judge Higgs by ear on a frozen 12-item protocol
+(`research/animal_tts/codec/protocol.json`, sha256 `3271e96a…`) before any
+animal-quality finetuning:
+
+- six user-approved isolated ElevenLabs calls (`lion-designed-v1/gate/*.input.wav`);
+- two speech controls (an ElevenLabs v3 plain take and one LibriTTS-R row);
+- four unapproved diagnostics: the `directed` roar, growl and snarl takes from
+  `continuous-performances-v1`, and the 104–124 s cat passage from Expresso
+  (non-lion, CC BY-NC 4.0, the listener's weak "kind of ok" reference).
+
+Each item has three versions: the source, the source resampled to 24 kHz mono
+with no codec, and the Higgs reconstruction. The page presents them blinded as
+letters with the source also shown as a labelled reference:
+`http://gianrtx.tail8e80d.ts.net:8766/omnivoice-higgs-codec.html`. Ratings
+export as JSON from the page. The letter key lives only in
+`higgs-codec-v1/blind-map.json`.
+
+The encode calls the training extraction code
+(`extract_audio_tokens.process_single_sample`): channels averaged to mono,
+resampled to 24 kHz, each clip scaled to a 0.9 peak, zero-padded to a multiple
+of 960 samples. The decode is the tokenizer call `generate()` uses, without its
+silence removal, level rescale, fade or padding.
+
+Data: `/home/gianpaj/datasets/zonos3-animals/omnivoice-v1/higgs-codec-v1/`.
+Full protocol and tables: `reports/higgs-codec.md` beside it.
+
+## Facts established
+
+- The `audio_tokenizer/` folder shipped in `k2-fsa/OmniVoice@c5fdb5c` is
+  byte-identical to `eustlb/higgs-audio-v2-tokenizer@0e3a917` (weights
+  `fe7c5e87…`, config and preprocessor config). Training extraction and
+  inference decode use the same codec.
+- 24 kHz, 25 frames per second, 8 codebooks of 1,024 entries, 2.0 kbit/s.
+  OmniVoice uses all 8. A 1 s call is 25 frames.
+- CPU encoding is repeatable. GPU encoding is repeatable. They disagree with
+  each other on 3–17% of tokens per item (first codebook 96–100% agreement,
+  last two 70–94%). Decoding the GPU tokens gives audio 0.01–0.05 log-mel from
+  the CPU-token decode, while both sit 0.14–0.17 from the resampled source
+  (`higgs-codec-v1/gpu-device-check/device-check.json`). The page plays
+  CPU-token decodes; training extraction runs on GPU. By this measure the two
+  are equivalent reconstructions, which is a signal statistic and not a
+  listening result.
+- Every source has at most 2.4% of its energy above 8 kHz and 0.32% above
+  12 kHz, so the 24 kHz rate discards little.
+- Log-mel distance from Higgs to the resampled source is 0.13–0.17 on all 12
+  items, calls and speech alike. This describes the signal. It does not
+  establish that calls survive as well as speech perceptually.
+
+## Listening copies
+
+- Training scales the quiet approved calls up by 1.6–9.5 dB before encoding.
+  The Higgs listening copies undo exactly that gain so loudness does not reveal
+  the hidden source. Raw decodes are kept at unity gain in `raw/`.
+- All three versions of the cat passage play at a common −6 dB because its
+  source is near full scale. No listening copy clips.
+
+## Alternatives considered
+
+- Judge the codec by signal metrics. The earlier project found automatic
+  judges unreliable on these calls; only listening decides.
+- Skip the 24 kHz resample-only version. Without it a dull reconstruction
+  could not be attributed to the codec or to the sample rate.
+- Rebuild the page from GPU tokens. The device check shows the difference is
+  an order of magnitude smaller than the codec error, so one page is enough.
+
+## Acceptance criteria
+
+- The listener rates the blinded versions. Higgs passes for isolated calls if
+  the listener accepts its reconstructions of the approved calls as usable
+  training targets.
+- That result does not open finetuning. The gate needs a complete
+  speech → call → speech source performance that passes listening, and its
+  Higgs reconstruction passing too. No such performance is approved; the four
+  diagnostics here are unapproved.
+
+## Risks
+
+- A single listener and 12 items give descriptive ratings, not proof of
+  equivalence.
+- If Higgs fails on calls, the tokenizer decoder becomes the next thing to
+  investigate, which is a separate decision from LoRA training.

@@ -1,0 +1,448 @@
+{
+ "id": "higgs-codec-v1",
+ "frozen": "2026-11-17",
+ "purpose": "Codec ceiling: how much of each clip survives the Higgs audio tokenizer that OmniVoice trains on and decodes with. Reconstruction only; no training, no TTS.",
+ "data_root": "/home/gianpaj/datasets/zonos3-animals",
+ "codec": {
+  "tokenizer": {
+   "repo": "eustlb/higgs-audio-v2-tokenizer",
+   "revision": "0e3a9177c2991016b8e5e17d23aa474ee665bef2",
+   "note": "default --tokenizer_path of extract_audio_tokens.py"
+  },
+  "omnivoice_copy": {
+   "repo": "k2-fsa/OmniVoice",
+   "revision": "c5fdb5ccb189668d56333f77ba2629f4cd7535f4",
+   "subfolder": "audio_tokenizer",
+   "note": "loaded by OmniVoice.from_pretrained at inference; run.json records whether its files match the tokenizer repo"
+  },
+  "sample_rate": 24000,
+  "hop_length": 960,
+  "frame_rate_hz": 25,
+  "num_codebooks": 8,
+  "codebook_size": 1024,
+  "bitrate_bps": 2000,
+  "omnivoice_num_audio_codebook": 8
+ },
+ "encode": [
+  "omnivoice.data.dataset.JsonlDatasetReader(sample_rate=24000, shuffle=False, normalize_audio=True), the reader extract_audio_tokens.py uses for --input_jsonl",
+  "load_audio: soundfile float32; channel mean if >1 channel; torchaudio.functional.resample (default sinc_interp_hann, lowpass_filter_width 6, rolloff 0.99) to 24 kHz",
+  "peak normalisation: x / (max|x| + 1e-7) * 0.9 (training default)",
+  "extract_audio_tokens.process_single_sample: DacFeatureExtractor right-pads with zeros to a multiple of 960 samples; HiggsAudioV2TokenizerModel.encode(input_values) at its default bandwidth 2 kbps = all 8 codebooks; codes cast to int16, shape (8, T)",
+  "fp32 weights and activations; no chunking (extract_audio_tokens.py has none)"
+ ],
+ "decode": [
+  "HiggsAudioV2TokenizerModel.decode(codes.long().unsqueeze(0)).audio_values[0], the call in OmniVoice._decode_and_post_process (non-chunked branch)",
+  "Excluded, TTS-only: OmniVoice._post_process_audio (remove_silence, RMS/peak volume rescale, fade_and_pad_audio) and chunk cross-fades"
+ ],
+ "arms": {
+  "source": "the item's source samples, unchanged (listening reference and hidden reference)",
+  "resample24k": "source through the same mono + 24 kHz resample path, no peak normalisation, no codec: isolates the 24 kHz band limit",
+  "higgs": "full training encode -> int16 codes -> decode"
+ },
+ "levels": {
+  "raw": "raw/ keeps every output at unity gain: higgs decodes stay on the peak-normalised codec-input scale; resample24k stays on the source scale",
+  "denormalisation": "listening copies of higgs are multiplied by (max|x24| + 1e-7) / 0.9, the exact inverse of the training peak normalisation, so all arms share the source scale (OmniVoice inference also rescales decoded audio to the reference level)",
+  "playback_gain": "1.0 for every arm, unless any arm of an item would reach |x| >= 0.999; then one common -6 dB gain for all arms of that item; abort if that still clips",
+  "length": "higgs listening copy is cut to the resample24k length (the extra samples come from the feature extractor's zero padding); raw keeps the full decoded length",
+  "format": "listening copies use the source's PCM subtype at their own sample rate (source native rate; resample24k and higgs 24 kHz); no other conversion"
+ },
+ "metrics": "Descriptive only, not perceptual evidence: multi-resolution log-mel L1 vs source at the source rate (24 kHz arms upsampled with torchaudio), higgs vs resample24k log-mel L1 at 24 kHz (codec-only), RMS level difference, lag and correlation, long-term spectral centroid and 85% rolloff, and source energy above 8/10/12 kHz.",
+ "determinism": "two full CPU passes in one run must give identical codes; a separate `compare --device cpu` process re-checks against the saved codes",
+ "blinding": {
+  "letters": "A-C per item; arms permuted by random.Random(int(sha256('higgs-codec-v1:' + item_id), 16)).shuffle",
+  "hidden_reference": "one letter is the source itself",
+  "key": "blind-map.json in the dataset directory; the page and its results JSON do not contain it",
+  "blind_map_sha256": "d5ca8fa2698afa44ea5f44c5ceb13ad6b0f895dbc711930178f580c288fafdf4"
+ },
+ "seed": 20261117,
+ "items": [
+  {
+   "id": "call-growl-annoyed",
+   "role": "approved-isolated-call",
+   "tag": "growl-lion",
+   "parent_path": "lion-designed-v1/gate/growl-annoyed.input.wav",
+   "source_path": "lion-designed-v1/gate/growl-annoyed.input.wav",
+   "channel_handling": "mono file; used as is",
+   "approval": "User-approved isolated lion call. Training permission user-confirmed 2026-11-14 for these six calls only.",
+   "provenance": "fal.ai elevenlabs/sound-effects/v3 request 01a1dbd5-ddf2-7f60-acb2-71704d12fc6a; mono codec input from the lion-designed-v1 gate (the stereo provider original is not used)",
+   "license": "User-confirmed explicit training permission, 2026-11-14",
+   "rating_dims": [
+    "call"
+   ],
+   "parent_sha256": "63f9725fcca3f25fe9581968d2c80a8954378e777dab15f2da554ed7a5ba7104",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 59976,
+    "seconds": 1.36,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "63f9725fcca3f25fe9581968d2c80a8954378e777dab15f2da554ed7a5ba7104",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 59976,
+    "seconds": 1.36,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "call-growl-playful",
+   "role": "approved-isolated-call",
+   "tag": "growl-lion",
+   "parent_path": "lion-designed-v1/gate/growl-playful.input.wav",
+   "source_path": "lion-designed-v1/gate/growl-playful.input.wav",
+   "channel_handling": "mono file; used as is",
+   "approval": "User-approved isolated lion call. Training permission user-confirmed 2026-11-14 for these six calls only.",
+   "provenance": "fal.ai elevenlabs/sound-effects/v3 request 01a1dbd5-15c4-7722-8ed0-4e0eced55de9; mono codec input from the lion-designed-v1 gate (the stereo provider original is not used)",
+   "license": "User-confirmed explicit training permission, 2026-11-14",
+   "rating_dims": [
+    "call"
+   ],
+   "parent_sha256": "8d90a748478923467a1fa2f44a73177ee20ad32e8bdce2e725d74c7c0d9d9e77",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 44100,
+    "seconds": 1.0,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "8d90a748478923467a1fa2f44a73177ee20ad32e8bdce2e725d74c7c0d9d9e77",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 44100,
+    "seconds": 1.0,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "call-roar-protective",
+   "role": "approved-isolated-call",
+   "tag": "roar-lion",
+   "parent_path": "lion-designed-v1/gate/roar-protective.input.wav",
+   "source_path": "lion-designed-v1/gate/roar-protective.input.wav",
+   "channel_handling": "mono file; used as is",
+   "approval": "User-approved isolated lion call. Training permission user-confirmed 2026-11-14 for these six calls only.",
+   "provenance": "fal.ai elevenlabs/sound-effects/v3 request 01a1dbd6-2fe9-7ff0-b558-c4ac9b9fb2c1; mono codec input from the lion-designed-v1 gate (the stereo provider original is not used)",
+   "license": "User-confirmed explicit training permission, 2026-11-14",
+   "rating_dims": [
+    "call"
+   ],
+   "parent_sha256": "ca005d3d84fc18b30ef14339a80dffac6f635cd340195fac1c072845100c8f24",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 88200,
+    "seconds": 2.0,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "ca005d3d84fc18b30ef14339a80dffac6f635cd340195fac1c072845100c8f24",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 88200,
+    "seconds": 2.0,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "call-roar-proud",
+   "role": "approved-isolated-call",
+   "tag": "roar-lion",
+   "parent_path": "lion-designed-v1/gate/roar-proud.input.wav",
+   "source_path": "lion-designed-v1/gate/roar-proud.input.wav",
+   "channel_handling": "mono file; used as is",
+   "approval": "User-approved isolated lion call. Training permission user-confirmed 2026-11-14 for these six calls only.",
+   "provenance": "fal.ai elevenlabs/sound-effects/v3 request 01a1dbd6-1d6a-7c63-8e9c-091a24774ba8; mono codec input from the lion-designed-v1 gate (the stereo provider original is not used)",
+   "license": "User-confirmed explicit training permission, 2026-11-14",
+   "rating_dims": [
+    "call"
+   ],
+   "parent_sha256": "10b3292ae67a107b97eafc8235421fbbb827366c89b3125d9d21701a674c71be",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 70560,
+    "seconds": 1.6,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "10b3292ae67a107b97eafc8235421fbbb827366c89b3125d9d21701a674c71be",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 70560,
+    "seconds": 1.6,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "call-snarl-indignant",
+   "role": "approved-isolated-call",
+   "tag": "snarl-lion",
+   "parent_path": "lion-designed-v1/gate/snarl-indignant.input.wav",
+   "source_path": "lion-designed-v1/gate/snarl-indignant.input.wav",
+   "channel_handling": "mono file; used as is",
+   "approval": "User-approved isolated lion call. Training permission user-confirmed 2026-11-14 for these six calls only.",
+   "provenance": "fal.ai elevenlabs/sound-effects/v3 request 01a1dbd6-0235-7220-9e6e-4bc8e9197281; mono codec input from the lion-designed-v1 gate (the stereo provider original is not used)",
+   "license": "User-confirmed explicit training permission, 2026-11-14",
+   "rating_dims": [
+    "call"
+   ],
+   "parent_sha256": "52bdfb91137d55bcaf6f2a5c5f2894a5db94db47f70259bc4f8494e17261a013",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 47628,
+    "seconds": 1.08,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "52bdfb91137d55bcaf6f2a5c5f2894a5db94db47f70259bc4f8494e17261a013",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 47628,
+    "seconds": 1.08,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "call-snarl-warning",
+   "role": "approved-isolated-call",
+   "tag": "snarl-lion",
+   "parent_path": "lion-designed-v1/gate/snarl-warning.input.wav",
+   "source_path": "lion-designed-v1/gate/snarl-warning.input.wav",
+   "channel_handling": "mono file; used as is",
+   "approval": "User-approved isolated lion call. Training permission user-confirmed 2026-11-14 for these six calls only.",
+   "provenance": "fal.ai elevenlabs/sound-effects/v3 request 01a1dbd5-f065-7660-891a-78b612e2cd20; mono codec input from the lion-designed-v1 gate (the stereo provider original is not used)",
+   "license": "User-confirmed explicit training permission, 2026-11-14",
+   "rating_dims": [
+    "call"
+   ],
+   "parent_sha256": "2682630b232e9f9373dee6138626944603673223a3a54c0419b0bb43e14607db",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 35280,
+    "seconds": 0.8,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "2682630b232e9f9373dee6138626944603673223a3a54c0419b0bb43e14607db",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 35280,
+    "seconds": 0.8,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "speech-elevenlabs-plain",
+   "role": "speech-control",
+   "tag": null,
+   "parent_path": "lion-research-v2/continuous-performances-v1/plain-control/audio.wav",
+   "source_path": "lion-research-v2/continuous-performances-v1/plain-control/audio.wav",
+   "channel_handling": "mono file; used as is",
+   "spoken_text": "Easy, little cub, there is enough supper for everyone.",
+   "approval": "Speech control only. ElevenLabs v3 plain-control take; no listener verdict; not a training target.",
+   "provenance": "fal-ai/elevenlabs/tts/eleven-v3 request 01a1df86-69f0-77a2-a734-1bbdc48363ec, voice Brian, continuous-performances-v1 plain-control (same voice and sentence as the growl takes)",
+   "license": "ElevenLabs output; training not admitted",
+   "rating_dims": [
+    "speech"
+   ],
+   "parent_sha256": "282d7b93b2324a6bec2502c7dab8bdc3e6c5559c9f78ad43cc785572229ca6f1",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 148176,
+    "seconds": 3.36,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "282d7b93b2324a6bec2502c7dab8bdc3e6c5559c9f78ad43cc785572229ca6f1",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 148176,
+    "seconds": 3.36,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "speech-libritts-2086",
+   "role": "speech-control",
+   "tag": null,
+   "parent_path": "lion-research-v2/natural-speech/audio/dev-clean/2086/149220/2086_149220_000028_000001.wav",
+   "source_path": "lion-research-v2/natural-speech/audio/dev-clean/2086/149220/2086_149220_000028_000001.wav",
+   "channel_handling": "mono file; used as is",
+   "spoken_text": "There was an odd kind of authority, too, in what he now proceeded to say, rather as if the garden were his own than a place to which he was admitted merely by Hepzibah's courtesy.",
+   "approval": "Speech control only. LibriTTS-R recorded speech, first 'train'-split row of lion-research-v2 natural-speech (test and heldout rows avoided); not a lion target.",
+   "provenance": "https://www.openslr.org/141/ dev_clean.tar.gz LibriTTS_R/dev-clean/2086/149220/2086_149220_000028_000001.wav; speaker libritts_r:2086 (M)",
+   "license": "CC-BY-4.0 (LibriTTS-R, Google LLC; LibriSpeech/LibriVox)",
+   "rating_dims": [
+    "speech"
+   ],
+   "parent_sha256": "79881c06f2fe87600ae0ca507aa5bdd2c7318c9398eeab43f3867bbcd429ed87",
+   "parent": {
+    "sample_rate": 24000,
+    "channels": 1,
+    "frames": 232320,
+    "seconds": 9.68,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "79881c06f2fe87600ae0ca507aa5bdd2c7318c9398eeab43f3867bbcd429ed87",
+   "source": {
+    "sample_rate": 24000,
+    "channels": 1,
+    "frames": 232320,
+    "seconds": 9.68,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "perf-growl-directed",
+   "role": "unapproved-diagnostic",
+   "tag": "growl-lion",
+   "parent_path": "lion-research-v2/continuous-performances-v1/growl-directed/audio.wav",
+   "source_path": "lion-research-v2/continuous-performances-v1/growl-directed/audio.wav",
+   "channel_handling": "mono file; used as is",
+   "spoken_text": "Easy, little cub, there is enough supper for everyone.",
+   "requested_text": "[animated lion character] Easy, little cub, [short playful lion growl] there is enough supper for everyone.",
+   "approval": "UNAPPROVED diagnostic. ElevenLabs v3 speech-call-speech take; NOT accepted by the user; not a training target.",
+   "provenance": "fal-ai/elevenlabs/tts/eleven-v3 request 01a1df85-cfe0-74c0-b730-eb2850afba06, voice Brian, continuous-performances-v1, unedited",
+   "selection": "The 'directed' variant of each tag (prompt names an animated lion character and a lion call), chosen by name before any reconstruction, not by quality.",
+   "license": "ElevenLabs output; training not admitted",
+   "rating_dims": [
+    "speech",
+    "call",
+    "transitions"
+   ],
+   "parent_sha256": "f6136c8431bba7553da830a6a5868c1deea3b1999231cfee578a3443e5d3717d",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 169344,
+    "seconds": 3.84,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "f6136c8431bba7553da830a6a5868c1deea3b1999231cfee578a3443e5d3717d",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 169344,
+    "seconds": 3.84,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "perf-roar-directed",
+   "role": "unapproved-diagnostic",
+   "tag": "roar-lion",
+   "parent_path": "lion-research-v2/continuous-performances-v1/roar-directed/audio.wav",
+   "source_path": "lion-research-v2/continuous-performances-v1/roar-directed/audio.wav",
+   "channel_handling": "mono file; used as is",
+   "spoken_text": "Come on, everyone, we can reach the mountain before sunset.",
+   "requested_text": "[animated lion character] Come on, everyone, [short triumphant lion roar] we can reach the mountain before sunset.",
+   "approval": "UNAPPROVED diagnostic. ElevenLabs v3 speech-call-speech take; NOT accepted by the user; not a training target.",
+   "provenance": "fal-ai/elevenlabs/tts/eleven-v3 request 01a1df86-338d-71b2-b2de-5e51147dc1c0, voice Brian, continuous-performances-v1, unedited",
+   "selection": "The 'directed' variant of each tag (prompt names an animated lion character and a lion call), chosen by name before any reconstruction, not by quality.",
+   "license": "ElevenLabs output; training not admitted",
+   "rating_dims": [
+    "speech",
+    "call",
+    "transitions"
+   ],
+   "parent_sha256": "23a076e9632ae04357ec96304f70d8fd7d9c282185095b88e670ec706b6a70d8",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 165816,
+    "seconds": 3.76,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "23a076e9632ae04357ec96304f70d8fd7d9c282185095b88e670ec706b6a70d8",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 165816,
+    "seconds": 3.76,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "perf-snarl-directed",
+   "role": "unapproved-diagnostic",
+   "tag": "snarl-lion",
+   "parent_path": "lion-research-v2/continuous-performances-v1/snarl-directed/audio.wav",
+   "source_path": "lion-research-v2/continuous-performances-v1/snarl-directed/audio.wav",
+   "channel_handling": "mono file; used as is",
+   "spoken_text": "Keep your paws away from my cubs, and we can all walk away peacefully.",
+   "requested_text": "[animated lion character] Keep your paws away from my cubs, [short protective lion snarl] and we can all walk away peacefully.",
+   "approval": "UNAPPROVED diagnostic. ElevenLabs v3 speech-call-speech take; NOT accepted by the user; not a training target.",
+   "provenance": "fal-ai/elevenlabs/tts/eleven-v3 request 01a1df85-fd61-7a23-bd76-5a310117848a, voice Brian, continuous-performances-v1, unedited",
+   "selection": "The 'directed' variant of each tag (prompt names an animated lion character and a lion call), chosen by name before any reconstruction, not by quality.",
+   "license": "ElevenLabs output; training not admitted",
+   "rating_dims": [
+    "speech",
+    "call",
+    "transitions"
+   ],
+   "parent_sha256": "19ff058f2344e1edd0f4912856c9610c53d0a51402803d7967266d42a278ca82",
+   "parent": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 232848,
+    "seconds": 5.28,
+    "subtype": "PCM_16"
+   },
+   "source_sha256": "19ff058f2344e1edd0f4912856c9610c53d0a51402803d7967266d42a278ca82",
+   "source": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "frames": 232848,
+    "seconds": 5.28,
+    "subtype": "PCM_16"
+   }
+  },
+  {
+   "id": "perf-cat-expresso-104s",
+   "role": "unapproved-diagnostic",
+   "tag": null,
+   "non_lion": true,
+   "parent_path": "lion-research-v2/acted-corpus-search-v1/audio/expresso/ex03-ex02_animal-animaldir_005.wav",
+   "source_path": "omnivoice-v1/higgs-codec-v1/sources/perf-cat-expresso-104s.wav",
+   "excerpt": {
+    "channel": 0,
+    "start_sample": 4992000,
+    "end_sample": 5952000,
+    "start_s": 104,
+    "end_s": 124,
+    "definition": "whole-take-timbre-v1 protocol review window [104, 124] s, the window the listener's '104s sequence' feedback refers to; samples copied unchanged (PCM_24) from the actor channel"
+   },
+   "channel_handling": "stereo parent; channel 0 (ex03 actor channel, as in whole-take-timbre-v1) is extracted, not the channel mean. The other actor can remain as bleed.",
+   "approval": "UNAPPROVED diagnostic. NON-LION talking-cat actor, non-commercial source. The user called this passage 'kind of ok' (weak reference only); not approved for training.",
+   "provenance": "Expresso ex03-ex02_animal-animaldir_005, performer ex03",
+   "license": "CC BY-NC 4.0 (Expresso, Nguyen et al. 2023, Meta AI); non-commercial research only",
+   "rating_dims": [
+    "speech",
+    "call",
+    "transitions"
+   ],
+   "parent_sha256": "b9d50da63d2e466eabfecf7321a6732bd65291ec189e530aaac3acf549ac605e",
+   "parent": {
+    "sample_rate": 48000,
+    "channels": 2,
+    "frames": 7792104,
+    "seconds": 162.3355,
+    "subtype": "PCM_24"
+   },
+   "source_sha256": "46383f71680a5dde6bddf24b2a165916c356f3e66d6399abc637c774727f90f8",
+   "source": {
+    "sample_rate": 48000,
+    "channels": 1,
+    "frames": 960000,
+    "seconds": 20.0,
+    "subtype": "PCM_24"
+   }
+  }
+ ]
+}
