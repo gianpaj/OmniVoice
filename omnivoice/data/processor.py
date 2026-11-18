@@ -133,6 +133,11 @@ class OmniVoiceSampleProcessor:
             prompt_length = sample["label"]["clean_start_token_idx"]
         else:
             prompt_length = int(audio_tokens.shape[1] * prompt_ratio)
+            # A sample may cap its prompt so that an event later in the clip
+            # always stays in the loss region and is never given as prompt.
+            prompt_length = min(
+                prompt_length, sample["label"].get("prompt_max_tokens", prompt_length)
+            )
 
         audio_inputs = audio_tokens.clone()
         audio_labels = audio_tokens.clone()

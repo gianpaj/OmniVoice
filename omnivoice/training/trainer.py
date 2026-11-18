@@ -247,6 +247,10 @@ class OmniTrainer:
         self.model.train()
         return eval_metrics
 
+    def compute_loss(self, batch):
+        """Training loss for one batch. Subclasses may add terms."""
+        return self.model(**batch).loss
+
     def train(self):
         """Main training loop."""
         logger.info("Starting Training Loop...")
@@ -288,8 +292,7 @@ class OmniTrainer:
             batch = _to_device(batch, self.accelerator.device)
 
             with self.accelerator.accumulate(self.model):
-                outputs = self.model(**batch)
-                loss = outputs.loss
+                loss = self.compute_loss(batch)
                 tr_loss += loss.detach()
                 self.accelerator.backward(loss)
 

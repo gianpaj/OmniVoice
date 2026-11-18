@@ -67,9 +67,10 @@ The ZONOS next-token trainer does not transfer. Source references are in
   roughly 1.5 s.
 - Keep clips short. The loss averages over all positions, so long speech
   dilutes a one-second call.
-- A call near the start often falls in the loss-free prompt region.
-- Include matched plain-speech lines so speech preservation is trained and
-  measured.
+- The call is never in the loss-free prompt, and every tagged line has a plain
+  twin ([layout rules](../../implemented/architecture/2026-11-18-tag-as-only-explanation-for-call.md)).
+- Plain lines are held at the base model by a KL term
+  ([preservation](../../implemented/architecture/2026-11-18-plain-speech-held-at-base-by-kl.md)).
 
 ## Baseline result
 
