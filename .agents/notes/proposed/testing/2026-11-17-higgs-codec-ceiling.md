@@ -68,6 +68,36 @@ Full protocol and tables: `reports/higgs-codec.md` beside it.
 - All three versions of the cat passage play at a common −6 dB because its
   source is near full scale. No listening copy clips.
 
+## Listener ratings, 2026-11-18
+
+The user rated the six calls and two speech controls, 0–100 against the
+reference. The four diagnostics, including the three complete performances,
+are unrated and no notes were entered. Raw and decoded ratings:
+`higgs-codec-v1/listening/`.
+
+| Item | Source | 24 kHz, no codec | Higgs |
+|---|---:|---:|---:|
+| call-growl-annoyed | 99 | 70 | 70 |
+| call-growl-playful | 99 | 70 | 70 |
+| call-roar-protective | 99 | 75 | 75 |
+| call-roar-proud | 99 | 85 | 85 |
+| call-snarl-indignant | 80 | 90 | 80 |
+| call-snarl-warning | 99 | 70 | 70 |
+| speech-elevenlabs-plain | 99 | 80 | 80 |
+| speech-libritts-2086 | 85 | 85 | 99 |
+
+The ratings follow the letter more than the version. Letter A scored 90–99 on
+all eight items and letters B and C tied on all eight. In the two items where
+the source was not letter A, the copy bit-identical to the reference scored 80
+and 85 while another version scored 90 and 99. A score of 80–85 is therefore
+within this listener's range for "identical", and the 70–85 given to Higgs
+cannot be read as a measured loss.
+
+What the ratings support: Higgs tied with the uncompressed 24 kHz copy on all
+six items where the two shared letters B and C, and no Higgs copy scored
+below 70. What they leave open: whether a Higgs copy is a usable training
+target, and every question about the complete performances.
+
 ## Alternatives considered
 
 - Judge the codec by signal metrics. The earlier project found automatic
