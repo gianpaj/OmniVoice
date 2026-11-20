@@ -121,9 +121,11 @@ calls, and the audition is not extended.
 
 ## Risks
 
-- No complete performance is approved. The three ElevenLabs v3 takes on the
-  codec page have no verdict, and the earlier open-teacher and acted sources
-  were rejected.
+- No complete performance exists. The listener hears speech only in the three
+  ElevenLabs v3 directed takes
+  ([codec note](../testing/2026-11-17-higgs-codec-ceiling.md)), and the earlier
+  open-teacher and acted sources were rejected. A new source is needed before
+  the gate can open.
 - Higgs is a 2 kbit/s speech codec and may not carry a convincing roar.
 - A LoRA on a handful of takes may memorize them or damage ordinary speech.
 - The weights are CC-BY-NC and the tokenizer has its own community license

@@ -113,7 +113,14 @@ from a second page that asks one absolute question per clip:
 - A pass on a performance's Higgs copy counts as a pass for its source (user
   ruling, 2026-11-20). The model can only produce the codec version.
 
-No verdicts are recorded yet.
+Listener, 2026-11-20: the three performance clips contain speech only. They
+fail as complete performances because the source takes have no call, which is
+not a codec result. ElevenLabs' own character timestamps give the call tag
+0.11–0.34 s in each take, inside a pause no longer than the plain control's
+(`higgs-codec-v1/listening/performances-2026-11-20.json`). The earlier project's
+Hume judgment had already answered "No call" for all three directed takes.
+
+Verdicts on the six call copies are pending.
 
 ## Alternatives considered
 
@@ -133,7 +140,8 @@ No verdicts are recorded yet.
   approved calls on the pass/fail page.
 - That result does not open finetuning. The gate needs a complete
   speech → call → speech performance whose Higgs copy passes on the same page.
-  No such performance is approved; the four diagnostics here are unapproved.
+  No such performance exists: the three directed takes have no call, and the
+  cat passage is a non-lion weak reference.
 - A listening pass is not training permission. The three ElevenLabs v3
   performances are recorded as "training not admitted"; the confirmed
   permission covers the six isolated calls only.
