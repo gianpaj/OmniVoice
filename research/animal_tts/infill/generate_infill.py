@@ -121,7 +121,8 @@ def main():
                 torch.cuda.manual_seed_all(seed)
                 tokens = infill(model, plain, lang, instruct, fixed, cfg)
                 assert torch.equal(tokens[:, start : start + call.shape[1]].cpu(), call)
-                audio = model.audio_tokenizer.decode(tokens.to(model.audio_tokenizer.device).unsqueeze(0))
+                with torch.no_grad():
+                    audio = model.audio_tokenizer.decode(tokens.to(model.audio_tokenizer.device).unsqueeze(0))
                 audio = audio.audio_values[0].float().cpu().numpy().squeeze(0)
                 audio = (audio / np.abs(audio).max() * PEAK).astype(np.float32)
                 np.save(OUT / f"{ident}.tokens.npy", tokens.cpu().numpy().astype(np.int16))
