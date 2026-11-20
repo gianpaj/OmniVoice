@@ -71,6 +71,10 @@ The ZONOS next-token trainer does not transfer. Source references are in
   twin ([layout rules](../../implemented/architecture/2026-11-18-tag-as-only-explanation-for-call.md)).
 - Plain lines are held at the base model by a KL term
   ([preservation](../../implemented/architecture/2026-11-18-plain-speech-held-at-base-by-kl.md)).
+- Encode each clip several times with inaudible changes, such as a shift of a
+  few milliseconds. Higgs tokens are unstable: CPU and GPU encodes of one clip
+  differ in 3–17% of tokens, and the Facto paper (arXiv 2611.18898) finds
+  unstable tokens harder for a TTS model to learn. Not built yet.
 
 ## Baseline result
 
@@ -106,6 +110,10 @@ calls, and the audition is not extended.
   rejected spliced joins, and an isolated call is not a complete performance.
 - A larger generation campaign on the base model. The audition already shows
   it speaks the tags.
+- A factorized speech tokenizer such as Facto (arXiv 2611.18898). It keeps
+  phonetic and prosodic content at about 325 bit/s, holds the voice in one
+  vector per clip, was fitted on read speech only, and its evaluation excludes
+  animal noises. Changing tokenizer also means retraining OmniVoice.
 
 ## Acceptance criteria
 
@@ -124,8 +132,9 @@ calls, and the audition is not extended.
 - No complete performance exists. The listener hears speech only in the three
   ElevenLabs v3 directed takes
   ([codec note](../testing/2026-11-17-higgs-codec-ceiling.md)), and the earlier
-  open-teacher and acted sources were rejected. A new source is needed before
-  the gate can open.
+  open-teacher and acted sources were rejected. The candidate source is speech
+  generated around an approved call
+  ([infill diagnostic](../testing/2026-11-20-call-infill-diagnostic.md)).
 - Higgs is a 2 kbit/s speech codec and may not carry a convincing roar.
 - A LoRA on a handful of takes may memorize them or damage ordinary speech.
 - The weights are CC-BY-NC and the tokenizer has its own community license
