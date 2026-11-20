@@ -1,6 +1,6 @@
 # Agent Note: Higgs codec ceiling for lion calls
 
-Status: proposed — reconstructions and the listening page exist; the listening verdict is pending
+Status: proposed — reconstructions and both listening pages exist; the pass/fail verdict is pending
 
 ## Problem
 
@@ -98,8 +98,28 @@ six items where the two shared letters B and C, and no Higgs copy scored
 below 70. What they leave open: whether a Higgs copy is a usable training
 target, and every question about the complete performances.
 
+## Pass/fail check
+
+Scores against a reference did not separate the versions, so the verdict comes
+from a second page that asks one absolute question per clip:
+`http://gianrtx.tail8e80d.ts.net:8766/omnivoice-codec-passfail.html`
+(`research/animal_tts/codec/build_passfail_page.py`, build record
+`higgs-codec-v1/listening/passfail-v1.build.json`).
+
+- Nine clips, each the Higgs copy at the source's loudness: the three complete
+  performances and the six approved calls. Pass or fail, with an optional note.
+- No letters, scores or reference. The source sits under a fold, to be played
+  only after a fail, to tell a weak source from a codec loss.
+- A pass on a performance's Higgs copy counts as a pass for its source (user
+  ruling, 2026-11-20). The model can only produce the codec version.
+
+No verdicts are recorded yet.
+
 ## Alternatives considered
 
+- A blind "which is the original" test. It measures whether a difference is
+  audible, not whether the copy is good enough, and says nothing about the
+  performances themselves.
 - Judge the codec by signal metrics. The earlier project found automatic
   judges unreliable on these calls; only listening decides.
 - Skip the 24 kHz resample-only version. Without it a dull reconstruction
@@ -109,13 +129,14 @@ target, and every question about the complete performances.
 
 ## Acceptance criteria
 
-- The listener rates the blinded versions. Higgs passes for isolated calls if
-  the listener accepts its reconstructions of the approved calls as usable
-  training targets.
+- Higgs passes for isolated calls if the listener passes its copies of the
+  approved calls on the pass/fail page.
 - That result does not open finetuning. The gate needs a complete
-  speech → call → speech source performance that passes listening, and its
-  Higgs reconstruction passing too. No such performance is approved; the four
-  diagnostics here are unapproved.
+  speech → call → speech performance whose Higgs copy passes on the same page.
+  No such performance is approved; the four diagnostics here are unapproved.
+- A listening pass is not training permission. The three ElevenLabs v3
+  performances are recorded as "training not admitted"; the confirmed
+  permission covers the six isolated calls only.
 
 ## Risks
 
