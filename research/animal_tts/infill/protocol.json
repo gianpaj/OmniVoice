@@ -1,0 +1,26 @@
+{
+ "id": "call-infill-v1",
+ "status": "frozen before generation",
+ "label": "DIAGNOSTIC: the call is planted, not generated. Not a training target unless the listener accepts a take.",
+ "question": "When an approved call's codec tokens are fixed in the middle of the frame grid, does the base model generate speech before and after it that sounds like one performance?",
+ "method": "One OmniVoice pass per take. Frames holding the call are fixed to its Higgs tokens; every other cell starts masked and is filled by the upstream iterative schedule, counted over masked cells only. The model receives the sentence without the tag, because the base model reads animal tags aloud.",
+ "layout": "frames = estimate(prefix) + gap + call + gap + estimate(suffix); estimate is the model's own duration estimator on each clause",
+ "gap_frames": 4,
+ "call_codes": "higgs-codec-v1/codes/<call>.npy (CPU encode of the approved call, peak-normalised to 0.9 as in training extraction)",
+ "call_choice": "One approved call per tag, picked by name to fit the sentence before any generation.",
+ "sentences": "The three middle-position sentences of baseline-audition-v1, whose base-model plain takes the listener has heard.",
+ "language": "en",
+ "instruct": "male, middle-aged, very low pitch",
+ "seeds": [1101, 1102],
+ "generation": {"num_step": 32, "guidance_scale": 2.0, "t_shift": 0.1, "layer_penalty_factor": 5.0,
+                "position_temperature": 5.0, "class_temperature": 0.0, "denoise": true},
+ "output": "Raw tokenizer decode scaled to a 0.5 peak, as upstream does without a reference. No silence removal, fade or padding.",
+ "items": [
+  {"item": "infill-roar-m1", "tag": "[roar-lion]", "call": "call-roar-protective",
+   "prefix": "You stay behind me.", "suffix": "I will keep you safe.", "plain_id": "aud-roar-m1-plain__s1101"},
+  {"item": "infill-growl-m1", "tag": "[growl-lion]", "call": "call-growl-annoyed",
+   "prefix": "Who left crumbs in my bed?", "suffix": "I want an answer.", "plain_id": "aud-growl-m1-plain__s1101"},
+  {"item": "infill-snarl-m1", "tag": "[snarl-lion]", "call": "call-snarl-warning",
+   "prefix": "Do not come any closer.", "suffix": "This is your final warning.", "plain_id": "aud-snarl-m1-plain__s1101"}
+ ]
+}
