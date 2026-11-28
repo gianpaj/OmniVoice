@@ -69,6 +69,14 @@ The ZONOS next-token trainer does not transfer. Source references are in
   dilutes a one-second call.
 - The call is never in the loss-free prompt, and every tagged line has a plain
   twin ([layout rules](../../implemented/architecture/2026-11-18-tag-as-only-explanation-for-call.md)).
+- Cross sentences with tags: each sentence appears plain and with each tag,
+  so the words never predict which call follows. The Silk-Muga-1 post-training
+  write-up (x.com/Neuralwarlock/status/2126184819264778477) traces ignored
+  style tags to a corpus where each sentence had one style. Not built yet.
+- Mask the whole call span in a share of tagged samples. With a low mask ratio
+  the visible call cells explain the masked ones and the tag gets no gradient,
+  the masked-model form of the teacher-forcing shortcut that write-up
+  describes. Not built yet, and untested on a masked model.
 - Plain lines are held at the base model by a KL term
   ([preservation](../../implemented/architecture/2026-11-18-plain-speech-held-at-base-by-kl.md)).
 - Encode each clip several times with inaudible changes, such as a shift of a
@@ -110,6 +118,12 @@ calls, and the audition is not extended.
   rejected spliced joins, and an isolated call is not a complete performance.
 - A larger generation campaign on the base model. The audition already shows
   it speaks the tags.
+- Preference training on the model's own takes, contrasting one sentence
+  under switched tags (Silk-Muga-1 write-up). It needs a base model that
+  already obeys the tag some of the time and an automatic judge that can tell
+  the classes apart. The base model produces no call, and no call judge works.
+  It is a candidate second stage after a supervised fit, with a bounded
+  objective and the KL anchor, because the unbounded one corrupted their audio.
 - A factorized speech tokenizer such as Facto (arXiv 2611.18898). It keeps
   phonetic and prosodic content at about 325 bit/s, holds the voice in one
   vector per clip, was fitted on read speech only, and its evaluation excludes
