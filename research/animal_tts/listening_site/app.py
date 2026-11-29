@@ -1,4 +1,3 @@
-from contextlib import contextmanager
 import csv
 import hashlib
 import hmac
@@ -6,7 +5,6 @@ import io
 import os
 from pathlib import Path
 import secrets
-import sqlite3
 from urllib.parse import urlsplit
 
 import click
@@ -22,6 +20,14 @@ from flask import (
 )
 
 from catalog import load_pairs
+from vote_store import (
+    initialize,
+    make_engine,
+    reason_totals,
+    record_vote,
+    tally,
+    votes_for,
+)
 
 
 ROOT = Path(__file__).resolve().parent
@@ -34,79 +40,23 @@ REASONS = {
 }
 
 
-@contextmanager
-def database(path):
-    connection = sqlite3.connect(path, timeout=10)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    try:
-        with connection:
-            yield connection
-    finally:
-        connection.close()
-
-
-def initialize(path, pairs):
-    Path(path).parent.mkdir(parents=True, exist_ok=True)
-    with database(path) as connection:
-        connection.executescript("""
-            CREATE TABLE IF NOT EXISTS comparisons (
-                id TEXT PRIMARY KEY,
-                fingerprint TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS votes (
-                pair_id TEXT NOT NULL REFERENCES comparisons(id),
-                voter TEXT NOT NULL,
-                left_clip INTEGER NOT NULL CHECK (left_clip IN (0, 1)),
-                choice TEXT NOT NULL CHECK (choice IN ('a', 'b', 'both_good', 'both_bad')),
-                reason TEXT,
-                PRIMARY KEY (pair_id, voter)
-            );
-        """)
-        connection.execute("BEGIN IMMEDIATE")
-        for pair in pairs.values():
-            stored = connection.execute(
-                "SELECT fingerprint FROM comparisons WHERE id = ?", (pair.id,)
-            ).fetchone()
-            if stored and stored["fingerprint"] != pair.fingerprint:
-                raise ValueError(
-                    f"{pair.id} changed. Give the revised comparison a new ID."
-                )
-            connection.execute(
-                "INSERT OR IGNORE INTO comparisons VALUES (?, ?)",
-                (pair.id, pair.fingerprint),
-            )
-
-
-def tally(connection, pair):
-    counts = {"clip_1": 0, "clip_2": 0, "both_good": 0, "both_bad": 0}
-    for row in connection.execute(
-        """
-        SELECT left_clip, choice, count(*) AS total
-        FROM votes WHERE pair_id = ? GROUP BY left_clip, choice
-    """,
-        (pair.id,),
-    ):
-        choice = row["choice"]
-        if choice in ("a", "b"):
-            index = row["left_clip"] if choice == "a" else 1 - row["left_clip"]
-            choice = f"clip_{index + 1}"
-        counts[choice] += row["total"]
-    return counts
-
-
 def create_app(overrides=None):
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder="public/static", static_url_path="/static")
+    on_vercel = os.environ.get("VERCEL") == "1"
     site_url = os.environ.get("SITE_URL", "").rstrip("/")
+    if not site_url and os.environ.get("VERCEL_ENV") == "production":
+        host = os.environ.get("VERCEL_PROJECT_PRODUCTION_URL")
+        if host:
+            site_url = f"https://{host}"
     app.config.update(
         SECRET_KEY=os.environ.get("BALLOT_SECRET"),
         DATABASE=os.environ.get("BALLOT_DB", ROOT / "instance" / "votes.sqlite3"),
+        DATABASE_URL=os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL"),
         MANIFEST=os.environ.get("BALLOT_MANIFEST", ROOT / "studies" / "manifest.json"),
         SITE_URL=site_url,
         REPO_URL=os.environ.get("PROJECT_REPO_URL", ""),
         SESSION_COOKIE_NAME="animal_voice_ballot",
         SESSION_COOKIE_SAMESITE="Lax",
-        SESSION_COOKIE_SECURE=bool(site_url),
         MAX_CONTENT_LENGTH=4096,
     )
     if overrides:
@@ -124,14 +74,21 @@ def create_app(overrides=None):
             or parsed_url.path
         ):
             raise ValueError("SITE_URL must be an HTTPS origin with no path.")
-        if len(app.secret_key or "") < 32:
-            raise ValueError(
-                "Set BALLOT_SECRET to a stable random value of at least 32 characters."
-            )
+    if on_vercel and not app.config["DATABASE_URL"]:
+        raise ValueError(
+            "Connect a PostgreSQL DATABASE_URL before deploying to Vercel."
+        )
+    if (site_url or on_vercel or app.config["DATABASE_URL"]) and len(
+        app.secret_key or ""
+    ) < 32:
+        raise ValueError(
+            "Set BALLOT_SECRET to a stable random value of at least 32 characters."
+        )
+    app.config["SESSION_COOKIE_SECURE"] = bool(site_url or on_vercel)
     app.secret_key = app.secret_key or secrets.token_hex(32)
     pairs = load_pairs(app.config["MANIFEST"])
-    db_path = app.config["DATABASE"]
-    initialize(db_path, pairs)
+    engine = make_engine(app.config["DATABASE"], app.config["DATABASE_URL"])
+    initialize(engine, pairs)
     secret = app.secret_key.encode()
     active = [pair for pair in pairs.values() if pair.status == "active"]
     closed = [
@@ -175,14 +132,9 @@ def create_app(overrides=None):
     def index():
         if "voter" not in session:
             session["voter"] = secrets.token_urlsafe(24)
-        with database(db_path) as connection:
-            voted = {
-                row[0]
-                for row in connection.execute(
-                    "SELECT pair_id FROM votes WHERE voter = ?", (voter_key(),)
-                )
-            }
-            archive = [(pair, tally(connection, pair)) for pair in closed]
+        with engine.connect() as connection:
+            voted = votes_for(connection, voter_key())
+            archive = [(pair, tally(connection, pair.id)) for pair in closed]
         skipped = set(session.get("skipped", ()))
         pair = next((item for item in active if item.id not in voted | skipped), None)
         ballot = None
@@ -230,11 +182,9 @@ def create_app(overrides=None):
             # Bound the cookie. Old skips can be revisited when a catalog is large.
             session["skipped"] = (session.get("skipped", []) + [pair_id])[-30:]
         elif choice in CHOICES and (reason is None or reason in REASONS):
-            with database(db_path) as connection:
-                connection.execute(
-                    "INSERT INTO votes VALUES (?, ?, ?, ?, ?) "
-                    "ON CONFLICT (pair_id, voter) DO NOTHING",
-                    (pair_id, voter_key(), left_clip(pair_id), choice, reason),
+            with engine.begin() as connection:
+                record_vote(
+                    connection, pair_id, voter_key(), left_clip(pair_id), choice, reason
                 )
         else:
             abort(400)
@@ -288,17 +238,12 @@ def create_app(overrides=None):
                 *REASONS,
             )
         )
-        with database(db_path) as connection:
+        with engine.connect() as connection:
             for pair in pairs.values():
                 if pair.demo and not include_demo:
                     continue
-                counts = tally(connection, pair)
-                reasons = dict(
-                    connection.execute(
-                        "SELECT reason, count(*) FROM votes WHERE pair_id = ? GROUP BY reason",
-                        (pair.id,),
-                    ).fetchall()
-                )
+                counts = tally(connection, pair.id)
+                reasons = reason_totals(connection, pair.id)
                 writer.writerow(
                     (
                         pair.id,

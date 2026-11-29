@@ -37,6 +37,8 @@ def read_clip(root, data):
         raise ValueError("Clip files must be WAVs inside the manifest directory.")
     if not data["label"].strip() or not data["provenance"].strip():
         raise ValueError("Each clip needs a label and a provenance record.")
+    if path.stat().st_size > 4_000_000:
+        raise ValueError(f"{path.name} exceeds the 4 MB clip size limit.")
     with path.open("rb") as stream:
         digest = file_digest(stream, "sha256").hexdigest()
     with wave.open(str(path), "rb") as audio:

@@ -1,13 +1,18 @@
 import csv
 import io
 import json
+import os
 from pathlib import Path
 import re
-import sqlite3
 import tempfile
 import unittest
+from unittest.mock import patch
+from uuid import uuid4
+
+from sqlalchemy.engine import make_url
 
 from app import ROOT, create_app
+from vote_store import make_engine
 
 
 class ListeningTest(unittest.TestCase):
@@ -15,11 +20,33 @@ class ListeningTest(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.config = {
-            "DATABASE": Path(self.temp.name) / "votes.sqlite3",
+            **self.database_config("votes"),
             "SECRET_KEY": "s" * 32,
             "TESTING": True,
         }
         self.app = create_app(self.config)
+
+    def database_config(self, name):
+        postgres_url = os.environ.get("BALLOT_TEST_POSTGRES_URL")
+        if not postgres_url:
+            return {
+                "DATABASE": Path(self.temp.name) / f"{name}.sqlite3",
+                "DATABASE_URL": None,
+            }
+        schema = f"ballot_test_{uuid4().hex}"
+        engine = make_engine(None, postgres_url)
+        with engine.begin() as connection:
+            connection.exec_driver_sql(f"CREATE SCHEMA {schema}")
+
+        def drop_schema():
+            with engine.begin() as connection:
+                connection.exec_driver_sql(f"DROP SCHEMA {schema} CASCADE")
+
+        self.addCleanup(drop_schema)
+        url = make_url(postgres_url).update_query_dict(
+            {"options": f"-csearch_path={schema}"}
+        )
+        return {"DATABASE_URL": url}
 
     def form(self, browser):
         page = browser.get("/").get_data(as_text=True)
@@ -135,7 +162,7 @@ class ListeningTest(unittest.TestCase):
         config = {
             **self.config,
             "MANIFEST": manifest,
-            "DATABASE": manifest.parent / "study.sqlite3",
+            **self.database_config("study"),
         }
         manifest.write_text(json.dumps(data))
         app = create_app(config)
@@ -146,10 +173,6 @@ class ListeningTest(unittest.TestCase):
         pair["status"] = "closed"
         manifest.write_text(json.dumps(data))
         app = create_app(config)
-        with sqlite3.connect(config["DATABASE"]) as database:
-            self.assertEqual(
-                database.execute("SELECT count(*) FROM votes").fetchone()[0], 1
-            )
         page = app.test_client().get("/").get_data(as_text=True)
         self.assertIn("Demo 01", page)
         self.assertEqual(
@@ -175,6 +198,27 @@ class ListeningTest(unittest.TestCase):
         self.assertIn(
             b'rel="canonical" href="https://lab.example/"', public.get("/").data
         )
+
+    def test_vercel_requires_postgres_and_a_stable_cookie_secret(self):
+        with patch.dict(
+            os.environ,
+            {
+                "VERCEL": "1",
+                "VERCEL_ENV": "preview",
+                "SITE_URL": "",
+                "POSTGRES_URL": "",
+            },
+        ):
+            with self.assertRaisesRegex(ValueError, "DATABASE_URL"):
+                create_app({**self.config, "DATABASE_URL": None})
+            with self.assertRaisesRegex(ValueError, "BALLOT_SECRET"):
+                create_app(
+                    {
+                        **self.config,
+                        "DATABASE_URL": "postgresql://localhost/db",
+                        "SECRET_KEY": None,
+                    }
+                )
 
 
 if __name__ == "__main__":

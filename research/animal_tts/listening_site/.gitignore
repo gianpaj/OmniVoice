@@ -2,6 +2,8 @@
 __pycache__/
 instance/
 .env
+.env.*
+.vercel/
 *.sqlite3*
 !studies/audio/demo-01.wav
 !studies/audio/demo-02.wav

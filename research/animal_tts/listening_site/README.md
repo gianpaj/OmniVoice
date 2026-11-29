@@ -29,15 +29,35 @@ flask --app app export-results --include-demo
 
 Leave off `--include-demo` for research results. The CSV contains aggregate counts, including the number of both-good and both-bad votes. Vote counts map back to candidate names after reversing any A/B swaps.
 
+To run the same tests against PostgreSQL, set `BALLOT_TEST_POSTGRES_URL` to a disposable test database. The tests create and remove their own schemas.
+
 ## Prepare a public launch
 
 - Link the site from this folder and the OmniVoice research notes. A standalone repository remains an option when the site serves several projects or needs its own release cycle.
 - Open one comparison with audio cleared for public playback. Start with one question, such as whether a roar sounds believable between spoken phrases. Include matching words and loudness in both clips.
-- Run the site through an HTTPS host with persistent local disk. Back up the SQLite database. Keep one app instance until there is a reason to move to a shared database.
-- Set `SITE_URL` to the public HTTPS origin. The site then serves a canonical URL and sitemap. The contribution link opens this folder by default. Set `PROJECT_REPO_URL` to use another project URL. Link the launch from a Hugging Face Space or model card. A short call to action such as “Listen to two clips and vote” gives visitors a reason to participate.
+- Deploy the site on Vercel Hobby and use Neon Free Postgres for votes. Export research totals after each comparison closes.
+- The production Vercel domain supplies the canonical URL and sitemap. Set `SITE_URL` if you use another HTTPS origin. Link the launch from a Hugging Face Space or model card.
 - Keep voting open without accounts for the first public round. If duplicate voting, repeat-rater analysis, or contributor credit becomes important, add optional Hugging Face sign-in. A public Space can link to the same site and results without becoming a second ballot.
 
-### Container deploy
+### Deploy to Vercel from the CLI
+
+Run these commands from this directory. Sign in to the CLI and select your personal Hobby scope. If you import the GitHub repository in Vercel, set the root directory to `research/animal_tts/listening_site`.
+
+```bash
+vercel login
+vercel link --project animal-voice-lab
+vercel integration add neon --name animal-voice-votes --billing-plan free \
+    --environment production --no-env-pull
+python3 -c 'import secrets; print(secrets.token_hex(32), end="")' |
+    vercel env add BALLOT_SECRET --environment production --sensitive
+vercel deploy --prod
+```
+
+The Neon integration supplies `DATABASE_URL`. Keep `BALLOT_SECRET` stable across deployments so returning browsers keep their existing ballots. Configure a separate Postgres database and secret before accepting preview votes.
+
+Open the deployment URL, play both demo clips, and cast a vote. Deploy again and revisit the same production domain in the same browser to check that it advances past the completed comparison. Open the Neon SQL editor and check the demo total in `votes`. Use `flask --app app export-results` with the hosted `DATABASE_URL` and `BALLOT_SECRET` in a secure runtime when you need the research CSV.
+
+### Run in a container
 
 Set `BALLOT_SECRET` once using a random value, for example from `python3 -c "import secrets; print(secrets.token_hex(32))"`. Store it as a host secret and keep it stable across restarts. Configure HTTPS on the host.
 
@@ -48,7 +68,7 @@ docker run --rm -p 127.0.0.1:7860:7860 \
     --volume animal-voice-votes:/data animal-voice-lab
 ```
 
-Route HTTPS traffic to port 7860. Use a writable volume owned by container user 1000. Set `BALLOT_DB` for a different database path or `BALLOT_MANIFEST` for a different catalog. For a Docker Space, use `sdk: docker` and `app_port: 7860` in the Space README. Use a database backend with durable storage that supports SQLite file locking before accepting research votes. [Hugging Face storage documentation](https://huggingface.co/docs/hub/en/spaces-storage)
+Route HTTPS traffic to port 7860. Use a writable volume owned by container user 1000. Set `BALLOT_DB` for a different SQLite path, `DATABASE_URL` for Postgres, or `BALLOT_MANIFEST` for a different catalog.
 
 The site stores a derived random browser identifier, a choice, and an optional reason with each vote. Browsers can reset their identifier by clearing cookies. Treat the totals as community preference data. For a larger launch, configure rate limits at the HTTPS proxy and document its access-log retention.
 
