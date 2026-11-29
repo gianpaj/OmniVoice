@@ -35,22 +35,30 @@ To run the same tests against PostgreSQL, set `BALLOT_TEST_POSTGRES_URL` to a di
 
 - Link the site from this folder and the OmniVoice research notes. A standalone repository remains an option when the site serves several projects or needs its own release cycle.
 - Open one comparison with audio cleared for public playback. Start with one question, such as whether a roar sounds believable between spoken phrases. Include matching words and loudness in both clips.
-- Deploy the site on Vercel Hobby and use Neon Free Postgres for votes. Export research totals after each comparison closes.
+- Deploy the site on Vercel and use Neon Free Postgres for votes. Export research totals after each comparison closes.
 - The production Vercel domain supplies the canonical URL and sitemap. Set `SITE_URL` if you use another HTTPS origin. Link the launch from a Hugging Face Space or model card.
 - Keep voting open without accounts for the first public round. If duplicate voting, repeat-rater analysis, or contributor credit becomes important, add optional Hugging Face sign-in. A public Space can link to the same site and results without becoming a second ballot.
 
 ### Deploy to Vercel from the CLI
 
-Run these commands from this directory. Sign in to the CLI and select your personal Hobby scope. If you import the GitHub repository in Vercel, set the root directory to `research/animal_tts/listening_site`.
+The production site is [Animal Voice Lab](https://animal-voice-lab.vercel.app). The Vercel project tracks the `animal-character-tts` branch and uses `research/animal_tts/listening_site` as its root directory.
+
+To set up another instance, run these commands from the repository root. Substitute your Vercel scope and choose an unused project and database name.
 
 ```bash
 vercel login
-vercel link --project animal-voice-lab
-vercel integration add neon --name animal-voice-votes --billing-plan free \
-    --environment production --no-env-pull
+vercel link research/animal_tts/listening_site --scope YOUR_SCOPE --project YOUR_PROJECT
+vercel project update YOUR_PROJECT --scope YOUR_SCOPE \
+    --framework flask --root-directory research/animal_tts/listening_site \
+    --git-branch animal-character-tts --no-source-files-outside-root-directory
+(cd research/animal_tts/listening_site &&
+    vercel integration add neon --scope YOUR_SCOPE --name YOUR_DATABASE \
+        --billing-plan free_v3 --meta region=iad1 --meta auth=false \
+        --environment production --no-env-pull)
 python3 -c 'import secrets; print(secrets.token_hex(32), end="")' |
-    vercel env add BALLOT_SECRET --environment production --sensitive
-vercel deploy --prod
+    vercel env add BALLOT_SECRET --scope YOUR_SCOPE --project YOUR_PROJECT \
+        --environment production --sensitive
+vercel deploy --prod --scope YOUR_SCOPE --project YOUR_PROJECT
 ```
 
 The Neon integration supplies `DATABASE_URL`. Keep `BALLOT_SECRET` stable across deployments so returning browsers keep their existing ballots. Configure a separate Postgres database and secret before accepting preview votes.
