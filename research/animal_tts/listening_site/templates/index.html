@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Animal Voice Lab | Animal character TTS listening tests</title>
+  <meta name="description" content="Listen to blind comparisons and help evaluate lion roars, growls, and snarls for open animal-character text-to-speech research.">
+  <meta property="og:title" content="Animal Voice Lab">
+  <meta property="og:description" content="Help evaluate animal-character voices in blind listening tests.">
+  <meta name="theme-color" content="#f6f4ed">
+  {% if site_url %}
+  <link rel="canonical" href="{{ site_url }}/">
+  <meta property="og:url" content="{{ site_url }}/">
+  <meta property="og:image" content="{{ site_url }}{{ url_for('static', filename='lion.jpg') }}">
+  {% else %}<meta name="robots" content="noindex">{% endif %}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script defer src="{{ url_for('static', filename='listen.js') }}"></script>
+</head>
+<body>
+  <a class="skip-link" href="#listen">Skip to the listening test</a>
+  <header class="site-header wrap">
+    <a class="brand" href="/" aria-label="Animal Voice Lab home">
+      <span class="mark" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+      Animal Voice Lab
+    </a>
+    <nav aria-label="Main">
+      <a class="nav-start" href="#listen">Listen</a>
+      <a href="#results">Results</a>
+      <a href="#contribute">Contribute</a>
+    </nav>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-photo" aria-hidden="true"></div>
+      <div class="hero-copy">
+        <p class="eyebrow">Open animal-character TTS research</p>
+        <h1>How should a<br class="wide-break"> lion sound?</h1>
+        <p class="intro">Help us build character voices that can speak, roar, and slip back into speech. Listen to a pair of clips and tell us what works.</p>
+        <a class="button button-lime" href="#listen">Start listening <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+
+    <section class="listen-section" id="listen" aria-labelledby="listen-title">
+      <div class="section-heading">
+        <div>
+          <h2 id="listen-title">Listen and vote</h2>
+          <p>Hear both clips before choosing. Headphones help.</p>
+        </div>
+        {% if active %}<p class="progress"><strong>{{ completed }} of {{ active|length }}</strong> voted</p>{% endif %}
+      </div>
+      {% if pair %}
+      <article class="comparison" aria-labelledby="pair-title">
+        <div class="comparison-top">
+          <div>
+            <p class="eyebrow study">{{ pair.study }}</p>
+            <h3 id="pair-title">{{ pair.title }}</h3>
+          </div>
+          {% if pair.demo %}<span class="pill">Demo audio</span>{% endif %}
+        </div>
+        <p class="prompt">{{ pair.prompt }}</p>
+        <div class="clip-grid">
+          {% for slot, clip in ballot %}
+          <div class="clip" data-player>
+            <div class="clip-title">
+              <span class="slot slot-{{ slot|lower }}" aria-hidden="true">{{ slot }}</span>
+              <strong id="clip-{{ slot }}">Clip {{ slot }}</strong>
+              <span class="clock">{{ "%.1f"|format(clip.duration) }} s</span>
+            </div>
+            <audio controls preload="none" aria-labelledby="clip-{{ slot }}" src="{{ url_for('clip', pair_id=pair.id, slot=slot) }}"></audio>
+            <div class="player" hidden>
+              <button class="play" type="button" aria-label="Play clip {{ slot }}" data-slot="{{ slot }}"><span class="play-icon" aria-hidden="true"></span></button>
+              <div class="track">
+                <div class="wave" aria-hidden="true">
+                  {% for peak in clip.peaks %}<i class="h{{ (peak + 5) // 10 }}"></i>{% endfor %}
+                </div>
+                <input type="range" min="0" max="{{ clip.duration }}" value="0" step="0.01" aria-label="Seek in clip {{ slot }}">
+              </div>
+            </div>
+            <p class="audio-error" hidden>Audio could not play. Reload and try again.</p>
+          </div>
+          {% endfor %}
+        </div>
+        <form action="{{ url_for('vote', pair_id=pair.id) }}" method="post">
+          <input type="hidden" name="token" value="{{ token }}">
+          <fieldset>
+            <legend>Which result works better?</legend>
+            <div class="ballot">
+              <label><input type="radio" name="choice" value="a" required><span>A is better</span></label>
+              <label><input type="radio" name="choice" value="b"><span>B is better</span></label>
+              <label><input type="radio" name="choice" value="both_good"><span>Both are good</span></label>
+              <label><input type="radio" name="choice" value="both_bad"><span>Both are bad</span></label>
+            </div>
+          </fieldset>
+          <div class="form-footer">
+            <label class="reason">What stood out? <span>(optional)</span>
+              <select name="reason">
+                <option value="">Select a reason</option>
+                {% for value, name in reasons.items() %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+              </select>
+            </label>
+            <div class="actions">
+              <button class="button button-dark" type="submit">Cast vote</button>
+            </div>
+          </div>
+        </form>
+        <form class="skip-form" action="{{ url_for('vote', pair_id=pair.id) }}" method="post">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button class="link-button" type="submit" name="choice" value="skip">Skip this pair</button>
+        </form>
+      </article>
+      {% else %}
+      <div class="comparison empty">
+        {% if active %}
+        <h3>{{ "Thanks for listening" if completed else "You’ve reached the end" }}</h3>
+        <p>{% if completed %}Your votes are saved. {% endif %}Check back for new listening tests.</p>
+        {% if has_skipped %}
+        <form action="{{ url_for('revisit') }}" method="post">
+          <input type="hidden" name="token" value="{{ token }}">
+          <button class="button button-dark" type="submit">Revisit skipped pairs</button>
+        </form>
+        {% endif %}
+        {% else %}
+        <h3>There are no open listening tests.</h3>
+        <p>Check back when the next study opens.</p>
+        {% endif %}
+      </div>
+      {% endif %}
+    </section>
+
+    <div class="community">
+      <section id="results" aria-labelledby="results-title">
+        <h2 id="results-title">Study results</h2>
+        <p>We publish vote totals when a comparison closes. Demo votes stay separate from research.</p>
+        {% for pair, counts in archive %}
+        <details class="report">
+          <summary>{{ pair.title }} · {{ counts.values()|sum }} votes</summary>
+          <dl>
+            <div><dt>Prefer {{ pair.clips[0].label }}</dt><dd>{{ counts.clip_1 }}</dd></div>
+            <div><dt>Prefer {{ pair.clips[1].label }}</dt><dd>{{ counts.clip_2 }}</dd></div>
+            <div><dt>Both good</dt><dd>{{ counts.both_good }}</dd></div>
+            <div><dt>Both bad</dt><dd>{{ counts.both_bad }}</dd></div>
+          </dl>
+        </details>
+        {% else %}<p class="subtle">No research studies have closed yet.</p>{% endfor %}
+      </section>
+      <section id="contribute" aria-labelledby="contribute-title">
+        <h2 id="contribute-title">Contribute</h2>
+        <p>Help by listening, proposing a comparison, or contributing code. The research starts with lion roars, growls, and snarls.</p>
+        {% if repo_url %}<a class="text-link" href="{{ repo_url }}">Open the project on GitHub <span aria-hidden="true">↗</span></a>
+        {% else %}<a class="text-link" href="https://github.com/gianpaj/OmniVoice/blob/animal-character-tts/research/animal_tts/listening_site/CONTRIBUTING.md">Read the contribution guide <span aria-hidden="true">↗</span></a>{% endif %}
+      </section>
+    </div>
+  </main>
+  <footer class="site-footer wrap">
+    <p>We use a browser cookie to count one vote per pair. The ballot stores your choice and optional reason.</p>
+    <p>Lion photo by <a href="https://commons.wikimedia.org/wiki/File:Adult_Male_Lion.jpg">Safari Travel Plus</a> · <a href="https://creativecommons.org/publicdomain/zero/1.0/">CC0</a></p>
+  </footer>
+</body>
+</html>

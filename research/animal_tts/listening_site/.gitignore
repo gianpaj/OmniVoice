@@ -1,0 +1,9 @@
+.venv/
+__pycache__/
+instance/
+.env
+*.sqlite3*
+!studies/audio/demo-01.wav
+!studies/audio/demo-02.wav
+!studies/audio/demo-03.wav
+!studies/audio/demo-04.wav
