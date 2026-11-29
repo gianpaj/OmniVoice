@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -19,12 +20,30 @@ class ListeningTest(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
+        self.site_manifest = ROOT / "studies" / "manifest.json"
+        self.test_manifest = self.practice_manifest()
         self.config = {
             **self.database_config("votes"),
+            "MANIFEST": self.test_manifest,
             "SECRET_KEY": "s" * 32,
             "TESTING": True,
         }
         self.app = create_app(self.config)
+
+    def practice_manifest(self):
+        manifest = Path(self.temp.name) / "practice" / "manifest.json"
+        published = json.loads(self.site_manifest.read_text())
+        demo_ids = {"demo-roar-v1", "demo-growl-v1"}
+        pairs = [pair for pair in published["pairs"] if pair["id"] in demo_ids]
+        self.assertEqual({pair["id"] for pair in pairs}, demo_ids)
+        for pair in pairs:
+            pair["status"] = "active"
+            for clip in pair["clips"]:
+                target = manifest.parent / clip["file"]
+                target.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(self.site_manifest.parent / clip["file"], target)
+        manifest.write_text(json.dumps({"pairs": pairs}))
+        return manifest
 
     def database_config(self, name):
         postgres_url = os.environ.get("BALLOT_TEST_POSTGRES_URL")
@@ -150,7 +169,7 @@ class ListeningTest(unittest.TestCase):
 
     def test_archived_comparison_uses_same_id_but_changes_require_new_id(self):
         manifest = Path(self.temp.name) / "manifest.json"
-        data = json.loads((ROOT / "studies" / "manifest.json").read_text())
+        data = json.loads(self.test_manifest.read_text())
         pair = data["pairs"][0]
         pair["demo"] = False
         audio = manifest.parent / "audio"
@@ -198,6 +217,16 @@ class ListeningTest(unittest.TestCase):
         self.assertIn(
             b'rel="canonical" href="https://lab.example/"', public.get("/").data
         )
+
+    def test_published_catalog_loads(self):
+        app = create_app(
+            {
+                **self.config,
+                **self.database_config("published"),
+                "MANIFEST": self.site_manifest,
+            }
+        )
+        self.assertEqual(app.test_client().get("/").status_code, 200)
 
     def test_vercel_requires_postgres_and_a_stable_cookie_secret(self):
         with patch.dict(
