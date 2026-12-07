@@ -6,7 +6,7 @@
       "title": "A protective roar",
       "prompt": "The line is “You stay behind me. [roar] I will keep you safe.” Which clip sounds like one character speaking and roaring, with clear words on both sides?",
       "demo": false,
-      "status": "active",
+      "status": "closed",
       "clips": [
         {
           "label": "OmniVoice with typed roar tag",
